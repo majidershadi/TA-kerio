@@ -1,18 +1,22 @@
-# TA-kerio
+# Majid Ershadi Add-on for Kerio Control
 
-TA-kerio 1.0.0 extracts Web Proxy fields from Kerio Control syslog events at search time. Search existing data with `sourcetype=kerio:syslog` and use the fields directly, without adding `rex` or `spath` to each search.
+TA-kerio 1.0.1 extracts Web Proxy fields from Kerio Control syslog events at search time. Search existing data with `sourcetype=kerio:syslog` and use the fields directly, without adding `rex` or `spath` to each search.
 
 This custom add-on is independent of Kerio and Splunk. Prior field validation covered a specific Web Proxy format. Compatibility with other formats and versions is unverified. No certification, Splunkbase approval or full CIM compliance is claimed.
+
+## Upgrade from 1.0.0
+
+The package keeps the same app directory, sourcetype, extraction, aliases, calculated user field and permissions. Version 1.0.1 adds listing metadata, artwork, offline documentation and licensing. Back up any local overrides before upgrading in place. The packaged setup flag is false because no setup has run. There is no setup screen or navigation item. This add-on makes no outbound calls and stores no credentials.
 
 ## Input and scope
 
 The events must already be indexed with the expected sourcetype. A syslog header can precede this synthetic payload.
 
 ```text
-KerioControl - - -  198.51.100.12 - - [04/Dec/2026:14:14:12 +0300] "GET http://portal.example/generate_204 HTTP/0.0" 0 0
+KerioControl - - -  client.example - - [04/Dec/2026:14:14:12 +0300] "GET http://portal.example/generate_204 HTTP/0.0" 0 0
 ```
 
-The extraction looks for the literal KerioControl marker and three dashes, a client token, a dash, a user token, a bracketed timestamp, a quoted request, a status and a byte token. The method uses uppercase letters. Targets and user tokens cannot contain whitespace. The expression can match part of an event and does not validate addresses, URLs, HTTP versions or status codes. Repeated-message notices do not match this structure and remain separate events. The add-on does not reconstruct the original messages.
+The sample uses a fictional client token. The extraction looks for the literal KerioControl marker and three dashes, a client token, a dash, a user token, a bracketed timestamp, a quoted request, a status and a byte token. The method uses uppercase letters. Targets and user tokens cannot contain whitespace. The expression can match part of an event and does not validate addresses, URLs, HTTP versions or status codes. Repeated-message notices do not match this structure and remain separate events. The add-on does not reconstruct the original messages.
 
 ## Fields
 
@@ -32,8 +36,8 @@ This version defines no mappings for `status`, `bytes`, `action`, `dest`, `url_d
 
 ## Install
 
-1. Confirm you have app-management rights and search access to the indexed data. Check for an existing `TA-kerio` and preserve prior configuration. Review competing props, aliases, calculated fields and permissions. The included metadata exports objects system-wide with read access for all roles and write access for admin.
-2. Verify the archive checksum from the folder containing both release files with `sha256sum -c TA-kerio-1.0.0.tar.gz.sha256`. Inspect the contents with `tar -tzf TA-kerio-1.0.0.tar.gz`. Install the app archive only. A repository source ZIP also includes development files.
+1. Confirm you have app-management rights and search access to the indexed data. Check for an existing `TA-kerio` and preserve prior configuration. Review competing props, aliases, calculated fields and permissions. The included metadata exports objects system-wide with read access for all roles and write access for admin. On Splunk Cloud, review whether the available roles meet your administration needs.
+2. Verify the archive checksum from the folder containing both release files with `sha256sum -c TA-kerio-1.0.1.tar.gz.sha256`. Inspect the contents with `tar -tzf TA-kerio-1.0.1.tar.gz`. Install the app archive only. A repository source ZIP also includes development files.
 3. On a standalone search head, use the supported app installation workflow to install the archive. For a search head cluster, stage the extracted `TA-kerio/` on the deployer and use the supported cluster bundle workflow. Verify ownership and access for the Splunk service account.
 4. Start a new search in an app context where the objects are visible. Follow the target installation's reload or restart requirements. Prior validation reported fields available without a restart. Requirements can differ by deployment.
 
@@ -81,15 +85,23 @@ For configuration conflicts, inspect the effective stanza on the search head. Ad
 
 Disable or remove only `TA-kerio` through the same app-management workflow, or restore the previous version and overrides. For a cluster use the deployer. Reload or restart if required. Repeat a fresh search over the same fixed window and confirm the removed objects are inactive or the previous configuration is restored. Leave indexed data, routing and other apps unchanged.
 
+## Troubleshooting
+
+- **No fields** — Confirm the sourcetype, search context and effective stanza. Compare the payload after the syslog header with the example above.
+- **Unexpected values** — Compare the seven native captures with fields populated by other knowledge objects. A raw dash is a valid unknown identity or missing byte value.
+- **Reporting a problem** — Use a synthetic event, expected fields, actual fields and the installed versions. Remove real usernames, addresses, tokens and URL query strings before sharing. Access to proxy events may reveal sensitive browsing history.
+
 ## Test and build
 
-Use Python 3.9 or later and Bash from the repository root. The tests and packager use the Python standard library. If your Python 3 executable is named `python`, use that command for tests and set `PYTHON=python` for the build.
+Use Python 3.9 or later and Bash from the repository root. The source repository contains the tests and packaging scripts. They use the Python standard library. The package includes this README and the license alongside the app files. If your Python 3 executable is named `python`, use that command for tests and set `PYTHON=python` for the build.
 
 ```bash
 python3 -B -m unittest discover -s tests -v
 bash scripts/package.sh
-(cd dist && sha256sum -c TA-kerio-1.0.0.tar.gz.sha256)
+(cd dist && sha256sum -c TA-kerio-1.0.1.tar.gz.sha256)
 ```
+
+With Splunk AppInspect on PATH, run `bash scripts/inspect.sh` to rebuild and run both the full and Cloud checks. Inspect the JSON reports in `dist/` for warnings and skipped checks.
 
 The offline tests read the actual pattern from `default/props.conf` inside the app and translate only the named-group syntax in memory for Python. Six synthetic cases cover CONNECT, zero status, POST, missing bytes, a repeat notice and a diagnostic. The tests check exact directives and model the intended standard field values. Only a Splunk search can validate runtime extraction, alias evaluation, permissions and interactions with existing knowledge objects.
 
@@ -97,4 +109,4 @@ Build from a clean checkout. The script runs the suite and rejects extra files o
 
 ## Licensing
 
-No license is included. Contact the owner for permission before redistribution.
+This version is licensed under the Apache License, Version 2.0 (SPDX: Apache-2.0). See [LICENSE](LICENSE) for the full terms. Kerio Control and Splunk are trademarks of their respective owners. Use of these names identifies the products this add-on works with.
